@@ -12,12 +12,12 @@ function flightSummary(index){
  return `<button class="ticket card" data-a="flights" data-id="${index}">
  <span class="ticketIcon">${icon('Plane',22)}</span>
  <span><small>${index?'Regreso':'Ida'} · ${when}</small><strong>${esc(a.from)} → ${esc(b.to)}</strong>
- <span>${a.departure.slice(11)} – ${b.arrival.slice(11)}${when.includes('–')?' (+1)':''} · ${esc(a.to)} ${duration(layover(a,b))}</span></span>
+ <span>${localHour(a.departure.slice(11))} – ${localHour(b.arrival.slice(11))}${when.includes('–')?' (+1)':''} · ${esc(a.to)} ${duration(layover(a,b))}</span></span>
  ${icon('ChevronRight',17)}</button>`
 }
 function airportRow(link){
  return `<button class="item" data-a="airport" data-id="${link.flight}">${icon('Route')}
- <div><strong>${esc(link.label)}</strong><p>${link.time?(link.inbound?'Llegada a la ciudad ':'Salida al aeropuerto ')+link.time:'Horario por confirmar'}${link.note?' · '+esc(link.note):''}</p></div>${icon('Pencil',16)}</button>`
+ <div><strong>${esc(link.label)}</strong><p>${link.time?(link.inbound?'Llegada a la ciudad ':'Salida al aeropuerto ')+localHour(link.time):'Horario por confirmar'}${link.note?' · '+esc(link.note):''}</p></div>${icon('Pencil',16)}</button>`
 }
 function flightDetails(index){
  const [a,b]=trip.flights.slice(index,index+2)
@@ -25,7 +25,7 @@ function flightDetails(index){
  const leg=(f,i)=>`<button class="item airLeg" data-a="editFlight" data-id="${i}">
  <div><small>${esc(f.number)} · ${esc(f.carrier)}</small>
  <strong>${esc(f.from)} → ${esc(f.to)}</strong>
- <p>${fmt(f.departure.slice(0,10))} · ${f.departure.slice(11)} → ${fmt(f.arrival.slice(0,10))} · ${f.arrival.slice(11)}${f.departure.slice(0,10)!==f.arrival.slice(0,10)?' (+1)':''}</p>
+ <p>${fmt(f.departure.slice(0,10))} · ${localHour(f.departure.slice(11))} → ${fmt(f.arrival.slice(0,10))} · ${localHour(f.arrival.slice(11))}${f.departure.slice(0,10)!==f.arrival.slice(0,10)?' (+1)':''}</p>
  ${f.note?`<p>${esc(f.note)}</p>`:''}</div>${icon('Pencil',16)}</button>`
  return `<p class="airNote">${icon('CircleCheck',16)} Vuelos confirmados · Horas locales</p>
  ${index?airportRow(link):''}${leg(a,index)}
@@ -63,13 +63,13 @@ function airportEditor(index){
  editing=trip.airportLinks.find(l=>l.flight===index)
  const f=trip.flights[index],arr=editing.inbound
  const time=(arr?f.arrival:f.departure).slice(11)
- modal(editing.label,`<p>${esc(f.number)} · ${arr?'Llegada a '+esc(f.to):'Salida de '+esc(f.from)} a las ${time}. Incluye el tiempo de trayecto y el margen que necesites en el aeropuerto.</p>`+
+ modal(editing.label,`<p>${esc(f.number)} · ${arr?'Llegada a '+esc(f.to):'Salida de '+esc(f.from)} a las ${localHour(time)}. Incluye el tiempo de trayecto y el margen que necesites en el aeropuerto.</p>`+
  field('time',arr?'Llegada prevista a '+esc(editing.city||'la ciudad'):'Hora de salir hacia el aeropuerto',editing.time,'time',(arr?'min':'max')+'="'+time+'"')+
  notes(editing)+'<p>Deja la hora vacía para mantener el traslado pendiente.</p>','airport')
 }
 function travelLabel(context,s){
  const {pending,airport}=context
- if(airport)return ' · '+((airport.inbound?'Llegada a ':'Vuelo a ')+esc(trip.flights[airport.flight].to)+' ')+(airport.inbound?trip.flights[airport.flight].arrival:trip.flights[airport.flight].departure).slice(11)
+ if(airport)return ' · '+((airport.inbound?'Llegada a ':'Vuelo a ')+esc(trip.flights[airport.flight].to)+' ')+localHour((airport.inbound?trip.flights[airport.flight].arrival:trip.flights[airport.flight].departure).slice(11))
  return (pending||[]).map(({from,to})=>' · '+(from===s?'Hacia '+esc(to.name):'Desde '+esc(from.name))+' · Hora pendiente').join('')
 }
 function travelActions(context){

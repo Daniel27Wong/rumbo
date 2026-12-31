@@ -5,7 +5,12 @@ const copy=x=>JSON.parse(JSON.stringify(x))
 const datePlus=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10)
 const dates=s=>Array.from({length:1+(Date.parse(s.end)-Date.parse(s.start))/86400000},(_,i)=>datePlus(s.start,i))
 const mins=t=>t?Number(t.slice(0,2))*60+Number(t.slice(3,5)):0
-const clock=m=>m<0?clock(1440+m)+' (día anterior)':String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')+(m>=1440?' (+1)':'')
+function localHour(value){
+ if(!value||typeof preferences==='undefined'||preferences.hour!=='12')return value
+ const h=Number(value.slice(0,2))
+ return (h%12||12)+value.slice(2,5)+(h<12?'\u202fAM':'\u202fPM')
+}
+const clock=m=>m<0?clock(1440+m)+' (día anterior)':localHour(String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))+(m>=1440?' (+1)':'')
 const duration=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')
 const prefs=['Menos tiempo de traslado','Más lugares','Más tiempo libre']
 const modes=['A pie','Bici','Transporte público']
@@ -130,11 +135,11 @@ function schedule(trip,s,date,day){
   const mode=stop.mode||day.mode, leg=link(p,mode), arrival=time
   time=Math.max(time,mins(p.open),mins(p.fixed))
   let warning=''
-  if(p.fixed&&time>mins(p.fixed))warning='No llegas a la reserva de las '+p.fixed
+  if(p.fixed&&time>mins(p.fixed))warning='No llegas a la reserva de las '+localHour(p.fixed)
   const enter=time
   const visit=stop.minutes??p.minutes
   time+=visit; visits+=visit
-  if(p.close&&time>mins(p.close))warning+=' Cierra a las '+p.close
+  if(p.close&&time>mins(p.close))warning+=' Cierra a las '+localHour(p.close)
   if(warning)issues.push(p.name+' · '+warning)
   rows.push({p,leg,mode,arrival,enter,leave:time,stop,warning})
   time+=gap
@@ -145,7 +150,7 @@ function schedule(trip,s,date,day){
  const deadline=outgoing?mins(outgoing.departure.slice(11))-outgoing.margin:undefined
  if(time>deadline)issues.push('Llegas tarde a la terminal por '+duration(time-deadline))
  if(time>context.latest)issues.push('El plan supera el límite de salida hacia el aeropuerto.')
- if(time>mins(day.end))issues.push('El día supera las '+day.end)
+ if(time>mins(day.end))issues.push('El día supera las '+localHour(day.end))
  return {context,begin,start,finish,segments,rows,last,travel,visits,time,deadline,incoming,outgoing,issues,extra,terminal}
 }
 // Try all insertion points without displacing an existing reservation.

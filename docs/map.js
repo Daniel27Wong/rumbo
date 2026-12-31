@@ -28,7 +28,7 @@ function mapPage(){
  const path=day.stops.filter(st=>st.state!=='Omitida').map(st=>find(stay.places,st.place)).filter(p=>shown.includes(p))
  mapData={shown,toilets,target,pending,graph,position,d,local,home}
  const explanation=best&&!best.error?`<h3>${duration(best.minutes)} · Llegada ${clock(best.arrive)}</h3>
- <p>${best.legs.some(l=>l.line)?'Transporte público · Horario programado':best.mode==='Bici'?'Bici':'A pie'} · Salida ${nav.time}</p>
+ <p>${best.legs.some(l=>l.line)?'Transporte público · Horario programado':best.mode==='Bici'?'Bici':'A pie'} · Salida ${localHour(nav.time)}</p>
  ${best.legs.filter(l=>l.line).map(l=>`<p>${l.line} · ${stationNames[l.a]} ${clock(l.depart)} → ${stationNames[l.b]} ${clock(l.arrive)} · Espera ${l.wait} min</p>`).join('')}`:''
  return `<div class="row wrap toolbar">${btn('streetView','Map','Volver a calles','','primary')}${graph?btn('wc','Toilet',nav.wc?'Ocultar baños':'Baños gratuitos','','outline'):btn('download','Download','Sin conexión','','outline')}${btn('country','Map',nav.country?'Ver estancia':'Ver país','','outline')}${graph?btn('gps','LocateFixed','Mi posición','','outline'):''}</div>
  <section class="mapgrid"><div class="card board">
@@ -179,7 +179,7 @@ function renderRoute(map,list,compact=false){
  map.on('load',()=>{
   if(compact){
    map.scrollZoom.disable()
-   map.setPaintProperty('region-cities','text-color','#79848b')
+   map.setPaintProperty('region-cities','text-color',darkInterface()?'#abbdd0':'#79848b')
   }
   const paths=[]
   for(let i=1;i<list.length;i++){
@@ -192,7 +192,7 @@ function renderRoute(map,list,compact=false){
   }
   if(!paths.length||list.length!==trip.stays.length)return
   map.addSource('trip-path',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:paths}}})
-  map.addLayer({id:'flight-path',source:'trip-path',type:'line',maxzoom:9,paint:{'line-width':2.4,'line-color':'#25536a','line-dasharray':[2,2]}})
+  map.addLayer({id:'flight-path',source:'trip-path',type:'line',maxzoom:9,paint:{'line-width':2.4,'line-color':darkInterface()?'#8bced8':'#25536a','line-dasharray':[2,2]}})
  })
 }
 function miniTripMap(){

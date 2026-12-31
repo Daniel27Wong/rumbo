@@ -93,7 +93,7 @@ function journeyInfo(day,shown){
   info=`<div class="card nearby"><h3>${isWC?'Baños gratuitos':'Recomendaciones'}</h3><p>${isWC?'Acceso público y precio cero confirmados en OSM.':nearby.some(p=>p.guide)?'Selección de guías. Consulta las reseñas en cada ficha.':'Museos, parques y atracciones cercanos según OpenStreetMap.'}</p>
   ${btn('journeyRefresh','RefreshCw','Buscar en esta zona','','link')}
   ${!local.length&&nearby.length&&viewBox?'<p>Fuera del encuadre</p>':''}
-  ${list.slice(0,8).map((p,i)=>`<button data-a="journeySpot" data-id="${i}" class="item"><div><strong>${esc(p.name)}</strong><p>${kmText(p.dist)} · ${esc(p.guide||p.hours||'Horario desconocido')}</p></div>${icon('ChevronRight')}</button>`).join('')||empty('Sin datos confirmados en esta zona.')}</div>`
+  ${list.slice(0,8).map((p,i)=>`<button data-a="journeySpot" data-id="${i}" class="item"><div><strong>${esc(p.name)}</strong><p>${kmText(p.dist)} · ${esc(p.guide||hoursInText(p.hours)||'Horario desconocido')}</p></div>${icon('ChevronRight')}</button>`).join('')||empty('Sin datos confirmados en esta zona.')}</div>`
  }
  if(query)for(const p of [query.a,query.b])if(p&&!shown.some(q=>q.id===p.id)&&p.id!=='GPS')pins.push({...p,symbol:p===query.a?'A':'B',kind:'addressPin numbered'})
  const caption=query?'Ruta aproximada · Azul a pie, verde en bici y morado en tren.':idx.length?`Trayectos por calles o tren con trazado disponible · ${routes.length} de ${idx.length}.`:'Toca el mapa para guardar un lugar, añadir fotos o elegir un extremo de la ruta.'

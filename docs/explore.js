@@ -76,7 +76,7 @@ function curated(centre){
 function guideCard(p){
  const google='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.name+' '+p.lat+','+p.lon)
  return `${p.review?`<p>${esc(p.review)} <a href="${esc(p.url)}" rel="noopener noreferrer" target="_blank">${esc(p.guide)} ↗</a></p>`:''}
- <p>${esc(p.hours||'Horario desconocido')} · ${esc(p.source)}${p.wc==='yes/no'?' · Acceso público y gratuito':''}</p>
+ <p>${esc(hoursInText(p.hours)||'Horario desconocido')} · ${esc(p.source)}${p.wc==='yes/no'?' · Acceso público y gratuito':''}</p>
  <a target="_blank" rel="noopener noreferrer" href="${esc(google)}">Consultar valoraciones en Google Maps ↗</a>`
 }
 let searchSession=null,photonLast=0

@@ -22,7 +22,7 @@ try{
  if(!Array.isArray(db.trips)||window.loadError)throw Error()
 }catch{blocked=true;db={trips:[]}}
 
-let trip=find(db.trips,db.active)||db.trips[0],stay,date,view='overview',section='days',draft,nav={}
+let trip=find(db.trips,db.active)||db.trips[0],stay,date,view=preferences.start==='home'||!db.trips.length?'home':'overview',section='days',draft,nav={}
 function save(){
  if(blocked)return
  db.active=trip?.id
@@ -57,18 +57,14 @@ function transferCard(s,next){
  const t=trip.transfers.find(t=>t.from===s.id&&t.to===next.id)
  if(!t&&trip.flights)return `<div class="connection pendingTransfer">${btn('transfer','Route','<strong>'+fmt(s.end)+'</strong> · Traslado por confirmar '+icon('Pencil',13),s.id)}</div>`
  if(!t)return `<div class="connection">${add('Añadir traslado','transfer',s.id)}</div>`
- return `<div class="connection"><button data-a="editTransfer" data-id="${t.id}">${icon(transport[t.mode],17)}<strong>${t.mode}</strong><i></i>${fmt(t.departure.slice(0,10))}<i></i>${t.departure.slice(11)} ${icon('ArrowRight',14)} ${t.arrival.slice(11)} ${review(trip,t)?'· Revisar':icon('Pencil',14)}</button></div>`
+ return `<div class="connection"><button data-a="editTransfer" data-id="${t.id}">${icon(transport[t.mode],17)}<strong>${t.mode}</strong><i></i>${fmt(t.departure.slice(0,10))}<i></i>${localHour(t.departure.slice(11))} ${icon('ArrowRight',14)} ${localHour(t.arrival.slice(11))} ${review(trip,t)?'· Revisar':icon('Pencil',14)}</button></div>`
 }
 function header(){
  const ss=trip.stays,first=ss[0]
- const period=first&&{start:ss.map(s=>s.start).sort()[0],end:ss.map(s=>s.end).sort().at(-1)}
- if(trip.flights){
-  period.start=[period.start,trip.flights[0].departure.slice(0,10)].sort()[0]
-  period.end=[period.end,trip.flights.at(-1).arrival.slice(0,10)].sort()[1]
- }
+ const period=tripPeriod(trip)
  const days=first?Math.max(1,1+(Date.parse(period.end)-Date.parse(period.start))/86400000):0
  const countries=new Set(ss.map(s=>s.country.trim().toLowerCase())).size
- return `<div class="hero"><div class="intro">
+ return `<div class="hero journeyHero">${landscape()}<div class="intro">
  <div class="badge">${icon(trip.demo?'Compass':'Luggage',15)}${trip.demo?'Viaje de demostración':'Mi viaje'}</div>
  <div class="title"><h1>${esc(trip.name)}</h1>${btn('editTrip','Pencil','','','edit','Editar viaje')}</div>
  ${first?`<div class="meta">${icon('CalendarDays')} ${span(period,true)} <i></i>${nText(days,'día','días')}<i></i>${nText(countries,'país','países')}</div>`:'<p>Añade tu primer destino para empezar.</p>'}</div></div>
@@ -95,7 +91,12 @@ function overview(){
 }
 function render(top=false){
  closeStreetMap()
- if(!trip){$('#app').innerHTML=welcomeTravel();return}
+ topBar()
+ if(view==='settings'||view==='home'||!trip){
+  $('#app').innerHTML=view==='settings'?preferencesPage():homePage()
+  if(top)window.scrollTo(0,0)
+  return
+ }
  albumInit()
  let html
  if(view==='stay'||view==='day'||view==='map'){
@@ -114,13 +115,13 @@ function render(top=false){
 function daysList(s){
  return dates(s).map(d=>{
   const day=getDay(s,d),sched=schedule(trip,s,d,day)
-  return `<button class="item" data-a="day" data-id="${s.id}|${d}"><span class="daynum">${d.slice(-2)}</span><div><strong>${fmt(d,{weekday:'long',month:'long',day:'numeric'})}</strong><p>${nText(day.stops.length,'parada','paradas')}${travelLabel(sched.context,s)} ${sched.outgoing?' · Salida '+sched.outgoing.departure.slice(11):''}${sched.incoming?' · Llegada '+sched.incoming.arrival.slice(11):''}</p></div>${sched.issues.length?icon('TriangleAlert'):''}${icon('ChevronRight')}</button>`
+  return `<button class="item" data-a="day" data-id="${s.id}|${d}"><span class="daynum">${d.slice(-2)}</span><div><strong>${fmt(d,{weekday:'long',month:'long',day:'numeric'})}</strong><p>${nText(day.stops.length,'parada','paradas')}${travelLabel(sched.context,s)} ${sched.outgoing?' · Salida '+localHour(sched.outgoing.departure.slice(11)):''}${sched.incoming?' · Llegada '+localHour(sched.incoming.arrival.slice(11)):''}</p></div>${sched.issues.length?icon('TriangleAlert'):''}${icon('ChevronRight')}</button>`
  }).join('')
 }
 function placeList(s){
  return s.places.map(p=>{
   const d=assigned(s,p.id)
-  return `<button class="item" data-a="place" data-id="${s.id}|${p.id}">${icon(kinds[p.type])}<div><strong>${esc(p.name)}</strong><p>${d?fmt(d):p.type==='Terminal'?'Terminal':'Sin asignar'} · ${duration(p.minutes)} ${p.rating?' · ★ '+esc(p.rating)+'/5':''} ${p.fixed?' · Reserva '+p.fixed:''}</p></div>${icon('ChevronRight')}</button>`
+  return `<button class="item" data-a="place" data-id="${s.id}|${p.id}">${icon(kinds[p.type])}<div><strong>${esc(p.name)}</strong><p>${d?fmt(d):p.type==='Terminal'?'Terminal':'Sin asignar'} · ${duration(p.minutes)} ${p.rating?' · ★ '+esc(p.rating)+'/5':''} ${p.fixed?' · Reserva '+localHour(p.fixed):''}</p></div>${icon('ChevronRight')}</button>`
  }).join('')||empty('Guarda un lugar con su nombre y coordenadas.')
 }
 function stayPage(){
@@ -128,20 +129,20 @@ function stayPage(){
  if(section==='photos')return tabs+albumPage()
  return tabs+`<section class="card block"><div class="row between"><h2>${{days:'Itinerario',hotels:'Hospedaje',list:'Lugares'}[section]}</h2>
  ${section==='days'?btn('auto','Sparkles','Automático','','link'):section==='list'?add('Lugar','place'):add('Hospedaje','hotel')}</div>
- ${section==='list'?btn('discover','Search','Explorar lugares','','outline'):''}${section==='days'?lodgingRow(stay)+daysList(stay):section==='list'?placeList(stay):stay.hotels.map(h=>`<button data-a="hotel" data-id="${h.id}" class="item">${icon('BedDouble')}<div><strong>${esc(h.name)}</strong><p>${span(h)} · ${h.checkin||'—'} / ${h.checkout||'—'}</p></div>${icon('Pencil')}</button>`).join('')||empty('Añade el hospedaje de esta estancia.')}</section>`
+ ${section==='list'?btn('discover','Search','Explorar lugares','','outline'):''}${section==='days'?lodgingRow(stay)+daysList(stay):section==='list'?placeList(stay):stay.hotels.map(h=>`<button data-a="hotel" data-id="${h.id}" class="item">${icon('BedDouble')}<div><strong>${esc(h.name)}</strong><p>${span(h)} · ${localHour(h.checkin)||'—'} / ${localHour(h.checkout)||'—'}</p></div>${icon('Pencil')}</button>`).join('')||empty('Añade el hospedaje de esta estancia.')}</section>`
 }
 const leg=(m,mode,seg)=>m?`<div class="leg">${icon(transport[mode],16)}${mode} · ${duration(m)}${seg?.route?.metres?' · '+kmText(seg.route.metres):seg?.route?.rides?' · FGC':' · Por distancia'}</div>${seg?.route?.rides?rideDetails(seg.route):''}`:''
 function dayPage(){
  const day=getDay(stay,date),r=schedule(trip,stay,date,day)
  const point=(p,t)=>p?`<div class="point">${icon(p.type?'MapPin':'BedDouble')} ${esc(p.name)} <strong>${clock(t)}</strong></div>`:''
- const tx=t=>t?`<button class="item" data-a="editTransfer" data-id="${t.id}">${icon(transport[t.mode])}<div><strong>${t.mode} · ${esc(find(trip.stays,t.from).name)} → ${esc(find(trip.stays,t.to).name)}</strong><p>${t.departure.slice(11)} – ${t.arrival.slice(11)} · Horas locales</p></div>${icon('Pencil')}</button>`:''
+ const tx=t=>t?`<button class="item" data-a="editTransfer" data-id="${t.id}">${icon(transport[t.mode])}<div><strong>${t.mode} · ${esc(find(trip.stays,t.from).name)} → ${esc(find(trip.stays,t.to).name)}</strong><p>${localHour(t.departure.slice(11))} – ${localHour(t.arrival.slice(11))} · Horas locales</p></div>${icon('Pencil')}</button>`:''
  return `<div class="row wrap toolbar">${btn('assign','Plus','Manual','','primary')}${btn('auto','Sparkles','Automático','','outline')}${btn('sort','ListOrdered','Sugerir orden','','outline')}${btn('map','Navigation','Recorrido','','outline')}${btn('discover','Search','Explorar','','outline')}</div>
- <section class="block card"><div class="row between"><h2>${day.start} – ${day.end}</h2><strong>${day.priority}</strong></div>
+ <section class="block card"><div class="row between"><h2>${localHour(day.start)} – ${localHour(day.end)}</h2><strong>${day.priority}</strong></div>
  <p>${duration(r.visits)} en visitas · ${duration(r.travel)} en traslados urbanos · Estimaciones aproximadas</p>
  ${travelActions(r.context)}${r.issues.map(warn).join('')}${r.segments.some(x=>x.route?.online)?osrmNote():''}${r.segments.some(x=>!x.route)?'<p class="fallbackInfo">Hay tramos sin red u horario. Se estiman por distancia, sin conexión verificada.</p>':''}${tx(r.incoming)}${point(r.start,r.begin)}
  ${day.stops.map((st,i)=>{
  const row=r.rows.find(x=>x.stop===st),p=find(stay.places,st.place)
- return `${row?leg(row.leg,row.mode,r.segments.find(g=>g.to===p)):''}<div class="stop"><button data-a="stop" data-id="${i}"><strong>${i+1}. ${esc(p.name)}</strong><p>${row?`${clock(row.arrival)} → ${clock(row.leave)} · ${duration(st.minutes??p.minutes)}`:''} ${st.state}</p><p>${p.fixed?'Reserva '+p.fixed+' · ':''}${p.open||p.close?(p.open||'?')+' – '+(p.close||'?'):'Horario desconocido'}</p></button>${arrows(i,day.stops.length,'shiftStop')}${btn('stop','Pencil','',i,'','Ajustar parada')}</div>`
+ return `${row?leg(row.leg,row.mode,r.segments.find(g=>g.to===p)):''}<div class="stop"><button data-a="stop" data-id="${i}"><strong>${i+1}. ${esc(p.name)}</strong><p>${row?`${clock(row.arrival)} → ${clock(row.leave)} · ${duration(st.minutes??p.minutes)}`:''} ${st.state}</p><p>${p.fixed?'Reserva '+localHour(p.fixed)+' · ':''}${p.open||p.close?(localHour(p.open)||'?')+' – '+(localHour(p.close)||'?'):'Horario desconocido'}</p></button>${arrows(i,day.stops.length,'shiftStop')}${btn('stop','Pencil','',i,'','Ajustar parada')}</div>`
  }).join('')||empty('Elige paradas con Manual o prueba una propuesta automática.')}
  ${leg(r.last,day.mode,r.segments.findLast(g=>g.to===r.finish))}${point(r.finish,r.time-r.extra)}${leg(r.extra,day.mode,r.segments.at(-1))}${r.extra?point(r.terminal,r.time):''}
  ${r.outgoing?`<p>Hora límite en la terminal · ${clock(r.deadline)} (${r.outgoing.margin} min antes)</p>${r.terminal?`<p>Sal a más tardar a las ${clock(r.deadline-(r.extra||r.last))} desde el punto anterior.</p>`:warn('Falta vincular la terminal de salida. El tiempo hasta allí queda pendiente.')}`:''}${tx(r.outgoing)}
@@ -151,7 +152,12 @@ function unassigned(s){return s.places.filter(p=>p.type!=='Terminal'&&!assigned(
 function arrows(i,n,a){return (i>0?btn(a,'ArrowUp','',i+'|-1','','Subir'):'')+(i<n-1?btn(a,'ArrowDown','',i+'|1','','Bajar'):'')}
 
 
-const field=(name,label,val='',type='text',attrs='required')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(val)}" ${attrs}></label>`
+const field=(name,label,val='',type='text',attrs='required')=>{
+ const input=`<input name="${name}" type="${type}" value="${esc(val)}" ${attrs}>`
+ const control=type==='time'||type==='datetime-local'
+  ?`<span class="timeBox">${input}<span class="timeFace" aria-hidden="true">${esc(timeFace(val))}</span></span>`:input
+ return `<label>${label}${control}</label>`
+}
 const select=(name,label,val,options)=>`<label>${label}<select name="${name}">${options.map(o=>{
  const [key,t]=Array.isArray(o)?o:[o,o]
  return `<option value="${esc(key)}" ${key===val?'selected':''}>${esc(t)}</option>`
@@ -290,7 +296,11 @@ document.addEventListener('click',e=>{
  if(a.startsWith('draft')){move(draft.days[a.slice(5)].stops,+k,+v);return showDraft()}
  switch(a){
  case 'close':return box.close()
- case 'home':return tripList()
+ case 'home':view='home';break
+ case 'settings':return openPreferences()
+ case 'exitSettings':return returnFromPreferences()
+ case 'preference':return choosePreference(k,v,button)
+ case 'tripList':return tripList()
  case 'importTrip':return chooseTravelFile()
  case 'confirmImport':return acceptTravelFile()
  case 'exportTrip':return downloadTravel(false)
@@ -365,9 +375,14 @@ document.addEventListener('click',e=>{
  case 'map':nav={time:date?getDay(stay,date).start:'09:00',mode:date?getDay(stay,date).mode:'A pie',bike:true};view='map';break
  default:return mapAction(a,key,e)
  }
+ const tabs=a==='view'?$('.tabs'):null
+ const top=tabs?scrollY+tabs.previousElementSibling.getBoundingClientRect().bottom+
+  parseFloat(getComputedStyle(tabs).marginTop)-parseFloat(getComputedStyle(tabs).top):0
  box.close();render(!['section','view'].includes(a))
+ if(tabs&&scrollY>top)window.scrollTo(0,Math.max(0,top))
 })
 function launchRumbo(){
+ initTopBar()
  initPhotoEvents()
  render()
  startInstall()

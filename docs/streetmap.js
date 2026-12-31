@@ -93,6 +93,17 @@ function streetStyle(compact=false){
  const ink={'text-color':'#455765','text-halo-color':'#fffffff5','text-halo-width':1.5}
  addLayer('cities','place','symbol',ink,group('city','town','country','suburb','neighbourhood'),{...label,'text-size':scale(13,15,19),'text-padding':10})
  addLayer('street-names','transportation_name','symbol',ink,null,{...label,'symbol-placement':'line','symbol-spacing':310,'text-max-angle':35,'text-size':scale(9,12,15),'text-padding':3},11)
+ if(darkInterface()){
+  const palette={
+   '#f5f2ea':'#22303a','#cce3c3':'#233e3c','#bcdfb6':'#244841','#f2e2d8':'#41383f',
+   '#ebe8e3':'#2b3642','#eeeae2':'#263540','#b4dca5':'#235646','#a3dbe9':'#0e2236',
+   '#9bd3e6':'#153450','#e5dcd1':'#3c4853','#d6cec6':'#475462','#b4afb2':'#738499',
+   '#bbb9b4':'#84909a','#fff':'#647587','#e4c493':'#706454','#dad7d2':'#384956',
+   '#ffe2a6':'#c9a875','#455765':'#edf5ff','#fffffff5':'#142535ef'
+  }
+  const tone=v=>Array.isArray(v)?v.map(tone):typeof v==='string'&&Object.hasOwn(palette,v)?palette[v]:v
+  for(const layer of layers)for(const key in layer.paint)layer.paint[key]=tone(layer.paint[key])
+ }
  // Reuse the regional tiles for the transition to the city scale.
  const regional=layers.slice(1).filter(l=>l.minzoom<7).map(l=>({...l,id:'region-'+l.id,source:'region',maxzoom:7}))
  const countries=regional.find(l=>l.id==='region-cities')
