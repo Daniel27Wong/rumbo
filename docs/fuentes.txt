@@ -1,0 +1,10 @@
+Cartografía, redes de calles y lugares © OpenStreetMap y sus colaboradores, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+Teselas de OpenFreeMap con esquema de OpenMapTiles, diciembre de 2026.
+https://openfreemap.org/ · https://openmaptiles.org/
+Los archivos de datos derivados en cities y streets mantienen la licencia ODbL.
+Nombres y coordenadas de localidades adaptados de GeoNames, CC BY 4.0.
+https://www.geonames.org/ · https://creativecommons.org/licenses/by/4.0/
+Horarios de Ferrocarrils de la Generalitat de Catalunya, selección GTFS de Barcelona–Vallès, CC BY 4.0.
+https://dadesobertes.fgc.cat/
+Los avisos de MapLibre, Noto Sans, exifr y Lucide se incluyen junto a sus archivos.
